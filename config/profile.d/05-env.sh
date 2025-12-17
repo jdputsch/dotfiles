@@ -139,7 +139,7 @@ fi
 # Set P4 environment variables based on the platform & host
 if [ "${OS}" = darwin ]; then
     case "${HOST}" in
-        MYHOST-M01*)
+        MYHOST-M[0-9][0-9]*)
             export P4CONFIG=.p4config
             export P4PORT=example.invalid:1666
             export P4USER=user
