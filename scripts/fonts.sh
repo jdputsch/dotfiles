@@ -7,10 +7,6 @@ if [ -z "$FAST_MODULES" ]; then
 	export FAST_MODULES
 fi
 
-if [ -f /usr/example/bin/modules.dir/Shrc ]; then
-    . /usr/example/bin/modules.dir/Shrc ]
-fi
-
 # shellcheck source=../scripts/identify_platform.sh
 source "$(pwd)/scripts/identify_platform.sh"
 
@@ -26,7 +22,7 @@ esac
 do_install() {
     local install_dir
 	info "[fonts] Install"
-    ( hostname | egrep -v -q '(example.invalid|example.invalid)' && do_fonts ) || info "[fonts][configure](fonts) - Skipping in ITAR pods"
+    do_fonts || info "[fonts][configure](fonts) - Skipping in ITAR pods"
 
     info "[fonts][directories] User Fonts"
     mkdir -p "${FONTS_DIR}"

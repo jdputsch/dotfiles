@@ -75,58 +75,8 @@ command_exists() {
 # Setup prompt and title updates
 case $- in
     *i*)  # Only for interactive shells
-        [ -n "$TWEAKS_DEBUG" ] && echo "99-zzz-tweaks.sh: Setting up interactive shell configuration" >> "$HOME/ENV_TWEAKS"
-        # Source util.sh if is_adi_host is not available
-        if ! command_exists is_adi_host; then
-            # shellcheck disable=SC1091
-            . "${HOME}/.dotfiles/scripts/util.sh"
-        fi
-
-        # Set initial prompt to hostname
-        PS1="$(hostname_short)$ "
-
-        # If we're on an work host, set up title updates
-        if [ ${OS} = "darwin" ] || ( command_exists is_adi_host && is_adi_host ); then
-            # Different handling for different shells while maintaining compatibility
-            current_shell="${SHELL##*/}"
-            [ -n "$TWEAKS_DEBUG" ] && echo "99-zzz-tweaks.sh: Configuring terminal title for $current_shell" >> "$HOME/ENV_TWEAKS"
-            case "$current_shell" in
-                bash)
-                    # For bash, use PROMPT_COMMAND
-                    pwd_short="${PWD#$HOME}"
-                    pwd_short="~${pwd_short}"
-                    PROMPT_COMMAND='pwd_short="${PWD#$HOME}"; pwd_short="~${pwd_short}"; if [ "$(get_current_command)" = "bash" ]; then _set_term_title "${pwd_short}"; else _set_term_title "$(ps -p $$ -o args= 2>/dev/null | sed "s/^-//")"; fi'
-                    ;;
-                zsh)
-                    # For zsh, use precmd and preexec hooks, but only if not using Apple Terminal
-                    # See: https://srstevenson.com/posts/zsh-terminal-title/
-                    autoload -Uz add-zsh-hook
-                    # unconditionally remove Apple's hook and use our own
-                    # add-zsh-hook -d precmd update_terminal_cwd
-                    # _precmd_title() {
-                    #     if [[ -n "$SSH_CONNECTION" ]]; then
-                    #       print -Pn "\e]0;%n@%m: %~\a"
-                    #     else
-                    #       print -Pn "\e]0;%~\a"
-                    #     fi
-                    # }
-                    # _preexec_title() {
-                    #     cmd="$1"
-                    #     print -Pn "\e]0;${cmd}\a"
-                    # }
-                    # add-zsh-hook precmd _precmd_title
-                    # add-zsh-hook preexec _preexec_title
-                    :
-                    ;;
-                *)
-                    # For other shells, just set initial title to PWD
-                    pwd_short="${PWD#$HOME}"
-                    pwd_short="~${pwd_short}"
-                    _set_term_title "${pwd_short}"
-                    ;;
-            esac
-        fi
-        ;;
+       :
+       ;;
 esac
 
 #

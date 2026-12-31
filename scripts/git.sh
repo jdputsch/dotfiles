@@ -5,13 +5,7 @@ set -e
 # shellcheck source=../scripts/util.sh
 source "$(pwd)/scripts/util.sh"
 
-if is_adi_host; then
-    GIT_CONFIG="$(pwd)/git/gitconfig.work"
-elif is_maxim_host; then
-	GIT_CONFIG="$(pwd)/git/gitconfig.maxim"
-else
-	GIT_CONFIG="$(pwd)/git/gitconfig"
-fi
+GIT_CONFIG="$(pwd)/git/gitconfig"
 
 do_configure() {
 	info "[git] Configure"

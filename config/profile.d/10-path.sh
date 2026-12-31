@@ -8,7 +8,6 @@
 # traditional path management approaches.
 #
 # Key Features:
-# - Automatic detection and use of module systems when available
 # - Cross-platform path configuration (macOS, Linux)
 # - Custom path directory support via ~/.paths.d/
 # - Platform-specific path handling (PLATFORM_ID variable)
@@ -23,7 +22,7 @@
 #
 # Platform Support:
 # - macOS: Uses path_helper when available, handles APFS considerations
-# - Linux: Manual path configuration with tool and cadhost support
+# - Linux: Manual path configuration
 # - Generic Unix: Fallback configuration for other systems
 #
 # Custom Path Configuration:
@@ -31,10 +30,6 @@
 # - Files can contain multiple paths (one per line)
 # - Variable expansion is supported in path definitions
 # - Only existing directories are added to paths
-#
-# Module System Integration:
-# - Automatically detects /usr/example/bin/modules.dir/Shrc
-# - Falls back to manual path management if modules unavailable
 #
 # Environment Variables Used:
 # - OSTYPE: Operating system detection
@@ -107,144 +102,133 @@ add_to_infopath() {
     fi
 }
 
-# If modules is available, use it
-if [ -f /usr/example/bin/modules.dir/Shrc ]; then
-    [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Using module system from /usr/example/bin/modules.dir/Shrc" >> "$HOME/PATH_DEBUG"
-    # Check if this is being sourced by a login shell
-    case "$0" in
-        *) . /usr/example/bin/modules.dir/Shrc ;;
-    esac
-else
-    [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Module system not available, using manual path configuration" >> "$HOME/PATH_DEBUG"
-    # Initialize paths if not already set
-    : "${MANPATH:=}"
-    : "${INFOPATH:=}"
-    : "${CDPATH:=}"
+[ -n "$PATH_DEBUG" ] && echo "10-path.sh: Module system not available, using manual path configuration" >> "$HOME/PATH_DEBUG"
+# Initialize paths if not already set
+: "${MANPATH:=}"
+: "${INFOPATH:=}"
+: "${CDPATH:=}"
 
-    # Add standard info directories
-    add_to_infopath /usr/local/share/info
-    add_to_infopath /usr/share/info
+# Add standard info directories
+add_to_infopath /usr/local/share/info
+add_to_infopath /usr/share/info
 
-    # OSX path helper handling
-    case "${OSTYPE-}" in
-        darwin*)
-            if [ -x /usr/libexec/path_helper ]; then
-                [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Using macOS path_helper" >> "$HOME/PATH_DEBUG"
-                [ -n "$PATH_DEBUG" ] && echo "10-path.sh: path_helper output:" >> "$HOME/PATH_DEBUG"
-                [ -n "$PATH_DEBUG" ] && /usr/libexec/path_helper -s | sed 's/^/\t/' >> "$HOME/PATH_DEBUG"
-                eval "$(MANPATH= /usr/libexec/path_helper -s)"
-            fi
-            ;;
-        *)
-            [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Adding standard man directories for non-Darwin systems" >> "$HOME/PATH_DEBUG"
-            # Add standard man directories on non-Darwin systems
-            add_to_manpath /usr/local/share/man
-            add_to_manpath /usr/share/man
+# OSX path helper handling
+case "${OSTYPE-}" in
+    darwin*)
+        if [ -x /usr/libexec/path_helper ]; then
+            [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Using macOS path_helper" >> "$HOME/PATH_DEBUG"
+            [ -n "$PATH_DEBUG" ] && echo "10-path.sh: path_helper output:" >> "$HOME/PATH_DEBUG"
+            [ -n "$PATH_DEBUG" ] && /usr/libexec/path_helper -s | sed 's/^/\t/' >> "$HOME/PATH_DEBUG"
+            eval "$(MANPATH= /usr/libexec/path_helper -s)"
+        fi
+        ;;
+    *)
+        [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Adding standard man directories for non-Darwin systems" >> "$HOME/PATH_DEBUG"
+        # Add standard man directories on non-Darwin systems
+        add_to_manpath /usr/local/share/man
+        add_to_manpath /usr/share/man
 
-            # Process manpaths from /etc/manpaths.d
-            if [ -d /etc/manpaths.d ]; then
-                [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Processing manpaths from /etc/manpaths.d" >> "$HOME/PATH_DEBUG"
-                for path_file in /etc/manpaths.d/*; do
-                    if [ -f "$path_file" ]; then
-                        [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Reading manpaths from $path_file" >> "$HOME/PATH_DEBUG"
-                        while read -r dir; do
-                            [ -n "$dir" ] && add_to_manpath "$dir"
-                        done < "$path_file"
-                    fi
-                done
-            fi
-
-            # Add standard binary paths
-            [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Adding standard binary paths" >> "$HOME/PATH_DEBUG"
-            for dir in \
-                "$HOME/bin" \
-                /usr/local/bin \
-                /usr/local/sbin \
-                /usr/bin \
-                /usr/sbin \
-                /bin \
-                /sbin; do
-                add_to_path "$dir"
+        # Process manpaths from /etc/manpaths.d
+        if [ -d /etc/manpaths.d ]; then
+            [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Processing manpaths from /etc/manpaths.d" >> "$HOME/PATH_DEBUG"
+            for path_file in /etc/manpaths.d/*; do
+                if [ -f "$path_file" ]; then
+                    [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Reading manpaths from $path_file" >> "$HOME/PATH_DEBUG"
+                    while read -r dir; do
+                        [ -n "$dir" ] && add_to_manpath "$dir"
+                    done < "$path_file"
+                fi
             done
+        fi
 
-            # Process paths from /etc/paths.d
-            if [ -d /etc/paths.d ]; then
-                [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Processing paths from /etc/paths.d" >> "$HOME/PATH_DEBUG"
-                for path_file in /etc/paths.d/*; do
-                    if [ -f "$path_file" ]; then
-                        [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Reading paths from $path_file" >> "$HOME/PATH_DEBUG"
-                        while read -r dir; do
-                            [ -n "$dir" ] && add_to_path "$dir"
-                        done < "$path_file"
-                    fi
-                done
-            fi
-            ;;
-    esac
-
-    # Process personal custom paths from ~/.paths.d
-    if [ -d "${HOME}/.paths.d" ]; then
-        [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Processing custom paths from ~/.paths.d" >> "$HOME/PATH_DEBUG"
-        for path_file in "${HOME}"/.paths.d/*; do
-            if [ -f "$path_file" ]; then
-                [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Reading custom paths from $path_file" >> "$HOME/PATH_DEBUG"
-                while read -r path_elem; do
-                    case "$path_elem" in
-                        ""|\#*) continue ;; # Skip empty lines and comments
-                        *)
-                            # Expand any variables in the path
-                            eval "path_elem=$path_elem"
-                            [ -d "$path_elem" ] && add_to_path "$path_elem"
-                            ;;
-                    esac
-                done < "$path_file"
-            fi
+        # Add standard binary paths
+        [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Adding standard binary paths" >> "$HOME/PATH_DEBUG"
+        for dir in \
+            "$HOME/bin" \
+            /usr/local/bin \
+            /usr/local/sbin \
+            /usr/bin \
+            /usr/sbin \
+            /bin \
+            /sbin; do
+            add_to_path "$dir"
         done
-    fi
 
-    # Add platform-specific paths
-    if [ -n "${PLATFORM_ID-}" ] && [ -d "${HOME}/${PLATFORM_ID}/bin" ]; then
-        [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Adding platform-specific path for ${PLATFORM_ID}" >> "$HOME/PATH_DEBUG"
-        add_to_path "${HOME}/${PLATFORM_ID}/bin"
-    fi
+        # Process paths from /etc/paths.d
+        if [ -d /etc/paths.d ]; then
+            [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Processing paths from /etc/paths.d" >> "$HOME/PATH_DEBUG"
+            for path_file in /etc/paths.d/*; do
+                if [ -f "$path_file" ]; then
+                    [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Reading paths from $path_file" >> "$HOME/PATH_DEBUG"
+                    while read -r dir; do
+                        [ -n "$dir" ] && add_to_path "$dir"
+                    done < "$path_file"
+                fi
+            done
+        fi
+        ;;
+esac
 
-    # Remove /tmp paths
-    [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Removing /tmp paths from PATH" >> "$HOME/PATH_DEBUG"
-    new_path=""
-    saved_ifs=$IFS
-    IFS=:
-    for p in $PATH; do
-        case "$p" in
-            /tmp/*)
-                [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Removed /tmp path: $p" >> "$HOME/PATH_DEBUG"
-                continue
-                ;;
-            *) new_path="${new_path:+$new_path:}$p" ;;
-        esac
+# Process personal custom paths from ~/.paths.d
+if [ -d "${HOME}/.paths.d" ]; then
+    [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Processing custom paths from ~/.paths.d" >> "$HOME/PATH_DEBUG"
+    for path_file in "${HOME}"/.paths.d/*; do
+        if [ -f "$path_file" ]; then
+            [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Reading custom paths from $path_file" >> "$HOME/PATH_DEBUG"
+            while read -r path_elem; do
+                case "$path_elem" in
+                    ""|\#*) continue ;; # Skip empty lines and comments
+                    *)
+                        # Expand any variables in the path
+                        eval "path_elem=$path_elem"
+                        [ -d "$path_elem" ] && add_to_path "$path_elem"
+                        ;;
+                esac
+            done < "$path_file"
+        fi
     done
-    IFS=$saved_ifs
-    PATH=$new_path
-    unset new_path saved_ifs p
-
-    # OS-specific paths
-    [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Adding OS-specific paths for ${OSTYPE-}" >> "$HOME/PATH_DEBUG"
-    case "${OSTYPE-}" in
-        darwin*)
-            # MacOSX specific paths
-            if [ -d /opt/pkg ]; then
-                add_to_infopath /opt/pkg/info
-            fi
-            ;;
-        linux*)
-            # Linux specific paths
-            [ -d /usr/example/man ] && add_to_manpath /usr/example/man
-            [ -d /home/example/local/man ] && add_to_manpath /home/example/local/man
-            ;;
-    esac
-
-    # Export all modified path variables
-    export PATH MANPATH INFOPATH CDPATH
 fi
+
+# Add platform-specific paths
+if [ -n "${PLATFORM_ID-}" ] && [ -d "${HOME}/${PLATFORM_ID}/bin" ]; then
+    [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Adding platform-specific path for ${PLATFORM_ID}" >> "$HOME/PATH_DEBUG"
+    add_to_path "${HOME}/${PLATFORM_ID}/bin"
+fi
+
+# Remove /tmp paths
+[ -n "$PATH_DEBUG" ] && echo "10-path.sh: Removing /tmp paths from PATH" >> "$HOME/PATH_DEBUG"
+new_path=""
+saved_ifs=$IFS
+IFS=:
+for p in $PATH; do
+    case "$p" in
+        /tmp/*)
+            [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Removed /tmp path: $p" >> "$HOME/PATH_DEBUG"
+            continue
+            ;;
+        *) new_path="${new_path:+$new_path:}$p" ;;
+    esac
+done
+IFS=$saved_ifs
+PATH=$new_path
+unset new_path saved_ifs p
+
+# OS-specific paths
+[ -n "$PATH_DEBUG" ] && echo "10-path.sh: Adding OS-specific paths for ${OSTYPE-}" >> "$HOME/PATH_DEBUG"
+case "${OSTYPE-}" in
+    darwin*)
+        # MacOSX specific paths
+        if [ -d /opt/pkg ]; then
+            add_to_infopath /opt/pkg/info
+        fi
+        ;;
+    linux*)
+        # Linux specific paths
+        ;;
+esac
+
+# Export all modified path variables
+export PATH MANPATH INFOPATH CDPATH
 
 # Final debug output
 if [ -n "$PATH_DEBUG" ]; then

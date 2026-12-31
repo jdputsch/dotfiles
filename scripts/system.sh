@@ -7,10 +7,6 @@ if [ -z "$FAST_MODULES" ]; then
 	export FAST_MODULES
 fi
 
-if [ -f /usr/example/bin/modules.dir/Shrc ]; then
-    . /usr/example/bin/modules.dir/Shrc ]
-fi
-
 # shellcheck source=../scripts/identify_platform.sh
 source "$(pwd)/scripts/identify_platform.sh"
 
@@ -77,9 +73,6 @@ do_install() {
 do_configure() {
     local install_dir
 
-    if type -t module >/dev/null 2>&1; then
-        module load git
-    fi
     set +x
 
     info "[system] Configure"
@@ -96,11 +89,6 @@ do_configure() {
         rm -f $HOME/.paths.d
     fi
     [[ -d $HOME/.paths.d ]] || mkdir -p $HOME/.paths.d
-    if is_maxim_host; then
-        for f in $(pwd)/system/paths-maxim.d/*; do
-            safe_symlink $f ${HOME}/.paths.d/$(basename $f)
-        done
-    fi
     for f in $(pwd)/system/paths.d/*; do
         safe_symlink $f ${HOME}/.paths.d/$(basename $f)
     done
@@ -135,11 +123,7 @@ do_configure() {
     done
     mkdir -p ${HOME}/log/bartib
 
-    info "[system][configure] Shell (csh, sh, zsh & bash) startup files"
-    if is_adi_host; then
-        info "[system][configure][[t]csh] .user.cshrc"
-        safe_symlink "$(pwd)/csh/cshrc.user" "${HOME}/.cshrc.user"
-	fi
+    info "[system][configure] Shell (sh, zsh & bash) startup files"
 
     info "[system][configure][terminfo] .terminfo"
     safe_symlink "$HOME/.dotfiles/terminfo" "$HOME/.terminfo"
@@ -162,16 +146,6 @@ do_configure() {
     info "[system][configure][common bash/zsh shell init] $HOME/.config/profile.d"
     safe_symlink "$(pwd)/config/profile.d" "${HOME}/.config/profile.d"
 
-    info "[system][configure] Setup work modules"
-    if type -t module >/dev/null 2>&1; then
-        module unload git
-    fi
-
-    # Install modules links:
-    if type -t module >/dev/null 2>&1; then
-    	safe_symlink "$(pwd)/modules/adi_modules" "${HOME}/.adi_modules"
-    	safe_symlink "$(pwd)/modules/ownpath" "${HOME}/.ownpath"
-    fi
 }
 
 main() {

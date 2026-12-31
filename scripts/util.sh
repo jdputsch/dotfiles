@@ -20,17 +20,6 @@ is_installed() {
 	type -P "$1" >/dev/null 2>&1
 }
 
-is_adi_host() {
-	# true if we're on a host in example.invalid domain
-	hostname | grep -q example.invalid
-}
-
-is_maxim_host() {
-	# true if we're on a host in example.invalid domain
-	hostname | grep -q example.invalid
-
-}
-
 download() {
 	local src=$1
 	local dest=$2
