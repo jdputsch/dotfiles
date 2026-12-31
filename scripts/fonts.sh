@@ -17,7 +17,6 @@ esac
 do_install() {
     local install_dir
 	info "[fonts] Install"
-    do_fonts || info "[fonts][configure](fonts) - Skipping in ITAR pods"
 
     info "[fonts][directories] User Fonts"
     mkdir -p "${FONTS_DIR}"

@@ -83,6 +83,9 @@ if [ -f "$HOME/ENV_DEBUG" ]; then
     echo "05-env.sh: SHELL=${SHELL}" >> "$HOME/ENV_DEBUG"
 fi
 
+# Personal information
+export EMAIL="jdputsch@mailbox.org"
+[ -n "$ENV_DEBUG" ] && echo "05-env.sh: Set EMAIL=${EMAIL}" >> "$HOME/ENV_DEBUG"
 
 # Basic X11 environment settings
 export XENVIRONMENT="${HOME}/.Xdefaults"
@@ -104,9 +107,6 @@ export RUSTUP_HOME="${XDG_DATA_HOME}/rustup"
 
 # Setup Go locations
 export GOPATH="${XDG_DATA_HOME}/go"
-if [ "${OS}" = linux ]; then
-    :
-fi
 [ -n "$ENV_DEBUG" ] && echo "05-env.sh: Set GOPATH=${GOPATH}" >> "$HOME/ENV_DEBUG"
 
 # Places we may need to set the SHELL environment variable

@@ -102,7 +102,39 @@ add_to_infopath() {
     fi
 }
 
-[ -n "$PATH_DEBUG" ] && echo "10-path.sh: Module system not available, using manual path configuration" >> "$HOME/PATH_DEBUG"
+# Move the directories listed in a paths.d-style file to the front of PATH,
+# preserving the file's order. Missing directories are skipped; duplicates
+# elsewhere in PATH are removed.
+move_file_paths_to_front() {
+    _mf_file=$1
+    [ -f "$_mf_file" ] || return 0
+
+    # Build the colon-separated list of entries to promote
+    _mf_front=""
+    while read -r _mf_dir; do
+        case "$_mf_dir" in ""|\#*) continue ;; esac
+        [ -d "$_mf_dir" ] && _mf_front="${_mf_front:+$_mf_front:}$_mf_dir"
+    done < "$_mf_file"
+    [ -n "$_mf_front" ] || return 0
+
+    # Rebuild PATH without those entries
+    _mf_rest=""
+    _mf_ifs=$IFS
+    IFS=:
+    for _mf_p in $PATH; do
+        case ":$_mf_front:" in
+            *":$_mf_p:"*) continue ;;
+        esac
+        _mf_rest="${_mf_rest:+$_mf_rest:}$_mf_p"
+    done
+    IFS=$_mf_ifs
+
+    PATH="$_mf_front${_mf_rest:+:$_mf_rest}"
+    [ -n "$PATH_DEBUG" ] && echo "10-path.sh: Moved to front of PATH: $_mf_front" >> "$HOME/PATH_DEBUG"
+    unset _mf_file _mf_dir _mf_front _mf_rest _mf_ifs _mf_p
+}
+
+[ -n "$PATH_DEBUG" ] && echo "10-path.sh: Using manual path configuration" >> "$HOME/PATH_DEBUG"
 # Initialize paths if not already set
 : "${MANPATH:=}"
 : "${INFOPATH:=}"
@@ -221,9 +253,9 @@ case "${OSTYPE-}" in
         if [ -d /opt/pkg ]; then
             add_to_infopath /opt/pkg/info
         fi
-        ;;
-    linux*)
-        # Linux specific paths
+
+        # Ensure Homebrew's paths.d entries come first in PATH
+        move_file_paths_to_front /etc/paths.d/homebrew
         ;;
 esac
 

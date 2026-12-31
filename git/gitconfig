@@ -17,8 +17,6 @@
 [alias]
 	prune-branches = "!git fetch -p && git branch -vv | grep ': gone]' |  grep -v \"\\*\" | awk '{ print $1; }' | xargs -r git branch -D"
 	dt = "difftool --dir-diff --no-symlinks"
-[safe]
-	directory = /workspace
 [init]
 	defaultBranch = main
 [mergetool "bc"]
@@ -28,7 +26,7 @@
 	helper = !/usr/bin/env gh auth git-credential
 [credential "https://gist.github.com"]
 	helper =
-	helper = !/usr/bin/gh auth git-credential
+	helper = !/usr/bin/env gh auth git-credential
 [core]
 	excludesfile = /Users/jeff/.gitignore_global
 [diff "tool"]
