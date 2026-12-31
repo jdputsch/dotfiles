@@ -1,0 +1,24 @@
+# .sops.yaml - SOPS creation rules for the dotfiles secret environment file
+#
+# Tells sops which age recipients (PUBLIC keys) may decrypt the encrypted
+# payload in config/secrets/. Public keys are safe to commit; the matching
+# private keys live only on their own machines (normally in
+# ~/.config/sops/age/keys.txt) and must never enter this repository.
+#
+# Adding a machine:
+#   1. On the new machine run `make secrets-keygen` (prints its public key).
+#   2. Add that public key below, with a comment naming the site/platform.
+#   3. On a machine that can already decrypt, run `make secrets-rekey`.
+#   4. Commit the updated .sops.yaml and the re-encrypted payload.
+#
+# Removing a machine: delete its line, run `make secrets-rekey`, and ROTATE
+# every secret in the payload - the old machine could already read them.
+#
+# See README.md ("Encrypted secret environment variables").
+
+creation_rules:
+  - path_regex: config/secrets/env-secret\.sops\.sh$
+    key_groups:
+      - age:
+          - REPLACE ME # first machine: run `make secrets-keygen` and paste the printed public key here
+          # Further recipients, one per line, each commented with its site

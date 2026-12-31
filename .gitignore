@@ -1,5 +1,4 @@
 .p4config
-.svn
 .git
 .DS_Store
 .p4root
@@ -12,3 +11,21 @@
 # ignore bartib file
 system/home_log.d/bartib
 activity.bartib
+
+# never commit plaintext secrets or private key material (see README.md,
+# "Encrypted secret environment variables"). Only the SOPS-encrypted payload
+# env-secret.sops.sh and the .example template are tracked; the patterns below
+# match decrypted copies and key files that an editor, a stray
+# `sops decrypt --output`, or a copied key could drop into the repo.
+config/secrets/*.dec
+config/secrets/*.dec.*
+config/secrets/*.plain
+config/secrets/*.plain.*
+config/secrets/*.bak
+config/secrets/*.tmp
+config/secrets/env-secret.sh
+config/secrets/env-secret.sops.sh.*
+!config/secrets/env-secret.sops.sh.example
+*.agekey
+keys.txt
+age-key*.txt

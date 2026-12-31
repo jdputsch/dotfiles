@@ -1,7 +1,7 @@
 # include test.mk
 
 .DEFAULT_GOAL := all
-.PHONY: git emacs
+.PHONY: git emacs secrets
 
 OSTYPE := $(shell uname -s | tr '[A-Z]' '[a-z]')
 
@@ -36,5 +36,15 @@ x11: FORCE ## Configure X11
 	
 fonts: system-install FORCE ## Install fonts
 	@./scripts/fonts.sh configure
+
+secrets: secrets-check ## Alias for secrets-check (not part of 'all')
+secrets-edit: FORCE ## Edit the encrypted secret environment file (SOPS + age)
+	@./scripts/secrets.sh edit
+secrets-rekey: FORCE ## Re-encrypt secrets to the recipients in .sops.yaml
+	@./scripts/secrets.sh rekey
+secrets-check: FORCE ## Diagnose the secret environment setup
+	@./scripts/secrets.sh check
+secrets-keygen: FORCE ## Generate this machine's age key and print the public key
+	@./scripts/secrets.sh keygen
 
 FORCE:
