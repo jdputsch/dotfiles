@@ -2,11 +2,6 @@
 
 set -e
 
-if [ -z "$FAST_MODULES" ]; then
-	FAST_MODULES=true
-	export FAST_MODULES
-fi
-
 # shellcheck source=../scripts/identify_platform.sh
 source "$(pwd)/scripts/identify_platform.sh"
 
