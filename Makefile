@@ -1,7 +1,7 @@
 # include test.mk
 
 .DEFAULT_GOAL := all
-.PHONY: git emacs secrets
+.PHONY: git emacs zed secrets
 
 OSTYPE := $(shell uname -s | tr '[A-Z]' '[a-z]')
 
@@ -11,7 +11,7 @@ else
 BASH=/usr/bin/bash
 endif
 
-all: system git terminal tmux ## Install and configure everything (default)
+all: system git terminal tmux zed ## Install and configure everything (default)
 help: ## Display help
 	@grep -hE '^[a-zA-Z_0-9%-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
 
@@ -30,6 +30,9 @@ tmux: FORCE ## Configure tmux
 
 emacs: FORCE ## Configure emacs
 	@./scripts/emacs.sh configure
+
+zed: FORCE ## Configure zed
+	@./scripts/zed.sh configure
 
 x11: FORCE ## Configure X11
 	@./scripts/x11.sh configure
